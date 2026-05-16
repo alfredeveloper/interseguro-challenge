@@ -1,0 +1,197 @@
+<div class="dash-layout">
+
+  <!-- ── Sidebar ───────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <span class="logo-bracket">[</span>
+      <span class="logo-text">QR</span>
+      <span class="logo-bracket">]</span>
+    </div>
+    <nav class="sidebar-nav">
+      <span class="nav-item active">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Factorización QR
+      </span>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-danger btn-sm" (click)="logout()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Salir
+      </button>
+    </div>
+  </aside>
+
+  <!-- ── Main ──────────────────────────────────────────── -->
+  <main class="main">
+
+    <!-- Header -->
+    <header class="main-header">
+      <div>
+        <h1 class="page-title">Factorización QR</h1>
+        <p class="page-sub">Descompone una matriz rectangular en Q (ortogonal) y R (triangular superior)</p>
+      </div>
+    </header>
+
+    <!-- Content -->
+    <div class="content-grid">
+
+      <!-- Panel izquierdo: entrada -->
+      <section class="panel card">
+        <div class="panel-header">
+          <h2 class="panel-title">Matriz de entrada</h2>
+          <div class="panel-actions">
+            <button class="btn btn-ghost btn-sm" (click)="loadExample()">Cargar ejemplo</button>
+          </div>
+        </div>
+
+        <!-- Dimensiones -->
+        <div class="dim-controls">
+          <div class="field">
+            <label class="field-label">Filas</label>
+            <input
+              type="number" min="2" max="8"
+              class="field-input field-input--sm"
+              [(ngModel)]="rows"
+              (change)="onDimensionChange()"
+            />
+          </div>
+          <span class="dim-x">×</span>
+          <div class="field">
+            <label class="field-label">Columnas</label>
+            <input
+              type="number" min="2" max="8"
+              class="field-input field-input--sm"
+              [(ngModel)]="cols"
+              (change)="onDimensionChange()"
+            />
+          </div>
+        </div>
+
+        <!-- Grid de la matriz -->
+        <div class="matrix-editor">
+          <div class="matrix-row" *ngFor="let row of matrixInput; let i = index; trackBy: trackRow">
+            <input
+              *ngFor="let val of row; let j = index; trackBy: trackCol"
+              type="number"
+              class="matrix-cell"
+              [(ngModel)]="matrixInput[i][j]"
+              step="any"
+              placeholder="0"
+            />
+          </div>
+        </div>
+
+        <!-- Error -->
+        @if (errorMsg()) {
+          <div class="alert alert-error" style="margin-top: 1rem;">
+            ⚠ {{ errorMsg() }}
+          </div>
+        }
+
+        <!-- Botón compute -->
+        <button class="btn btn-primary compute-btn" (click)="compute()" [disabled]="loading()">
+          @if (loading()) {
+            <span class="spinner"></span>
+            Calculando...
+          } @else {
+            Calcular QR →
+          }
+        </button>
+      </section>
+
+      <!-- Panel derecho: resultados -->
+      <section class="results-col">
+
+        @if (!result() && !loading()) {
+          <div class="empty-state card">
+            <div class="empty-icon">[·]</div>
+            <p>Ingresa una matriz y presiona <strong>Calcular QR</strong></p>
+          </div>
+        }
+
+        @if (loading()) {
+          <div class="empty-state card">
+            <span class="spinner" style="width:32px;height:32px;border-width:3px;border-top-color:var(--accent);"></span>
+            <p>Procesando...</p>
+          </div>
+        }
+
+        @if (result(); as r) {
+
+          <!-- Matriz Q -->
+          <div class="card result-card fade-up">
+            <div class="result-card-header">
+              <h3 class="result-label">Matriz Q <span class="badge badge-success">Ortogonal</span></h3>
+              @if (r.stats.is_Q_diagonal) {
+                <span class="badge badge-success">Diagonal ✓</span>
+              }
+            </div>
+            <div class="matrix-scroll">
+              <table class="matrix-table">
+                <tr *ngFor="let row of r.Q; let i = index">
+                  <td class="row-idx">{{ i }}</td>
+                  <td *ngFor="let v of row">{{ fmt(v) }}</td>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          <!-- Matriz R -->
+          <div class="card result-card fade-up" style="animation-delay: 0.08s;">
+            <div class="result-card-header">
+              <h3 class="result-label">Matriz R <span class="badge badge-success">Triangular superior</span></h3>
+              @if (r.stats.is_R_diagonal) {
+                <span class="badge badge-success">Diagonal ✓</span>
+              }
+            </div>
+            <div class="matrix-scroll">
+              <table class="matrix-table">
+                <tr *ngFor="let row of r.R; let i = index">
+                  <td class="row-idx">{{ i }}</td>
+                  <td *ngFor="let v of row">{{ fmt(v) }}</td>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          <!-- Estadísticas -->
+          <div class="card result-card fade-up" style="animation-delay: 0.16s;">
+            <h3 class="result-label" style="margin-bottom: 1rem;">Estadísticas</h3>
+            <div class="stats-grid">
+              <div class="stat-item">
+                <span class="stat-label">Máximo</span>
+                <span class="stat-value">{{ fmt(r.stats.max) }}</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Mínimo</span>
+                <span class="stat-value">{{ fmt(r.stats.min) }}</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Promedio</span>
+                <span class="stat-value">{{ fmt(r.stats.average) }}</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Suma total</span>
+                <span class="stat-value">{{ fmt(r.stats.total_sum) }}</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Q diagonal</span>
+                <span class="stat-value" [class.accent]="r.stats.is_Q_diagonal">
+                  {{ r.stats.is_Q_diagonal ? 'Sí' : 'No' }}
+                </span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">R diagonal</span>
+                <span class="stat-value" [class.accent]="r.stats.is_R_diagonal">
+                  {{ r.stats.is_R_diagonal ? 'Sí' : 'No' }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+        }
+
+      </section>
+    </div>
+  </main>
+</div>

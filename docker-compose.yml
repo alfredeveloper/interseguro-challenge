@@ -1,0 +1,33 @@
+version: "3.9"
+
+services:
+  go-api:
+    build: ./go-api
+    ports:
+      - "8080:8080"
+    networks:
+      - api-net
+    depends_on:
+      - node-api
+    environment:
+      - NODE_API_URL=http://node-api:3000   # por si quieres leerlo como env var
+
+  node-api:
+    build: ./node-api
+    ports:
+      - "3000:3000"
+    networks:
+      - api-net
+      
+  frontend:
+    build: ./matrix-frontend
+    ports:
+      - "4200:80"        # nginx escucha en 80, lo exponemos en 4200
+    networks:
+      - api-net
+    depends_on:
+      - go-api
+
+networks:
+  api-net:
+    driver: bridge

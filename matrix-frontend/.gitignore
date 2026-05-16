@@ -1,0 +1,23 @@
+# Node
+node_modules/
+npm-debug.log
+
+# Angular build output
+dist/
+.angular/
+
+# Environment (no commitear secrets en prod)
+# src/environments/environment.prod.ts
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
